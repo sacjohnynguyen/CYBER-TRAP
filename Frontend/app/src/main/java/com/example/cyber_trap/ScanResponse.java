@@ -27,6 +27,9 @@ public class ScanResponse {
     @SerializedName(value = "details", alternate = {"reasons", "reasonList"})
     private List<String> details;
 
+    @SerializedName("valid")
+    private Boolean valid;
+
     @SerializedName("blacklistMatch")
     private Boolean blacklistMatch;
 
@@ -53,6 +56,12 @@ public class ScanResponse {
 
     @SerializedName("protocol")
     private String protocol;
+
+    @SerializedName(value = "subscriberStatusText", alternate = {"subscriber_status_text", "subscriber_status", "ownershipStatus"})
+    private String subscriberStatusText;
+
+    @SerializedName(value = "phoneType", alternate = {"phone_type"})
+    private String phoneType;
 
     public ScanResponse() {
     }
@@ -183,5 +192,29 @@ public class ScanResponse {
 
     public void setProtocol(String protocol) {
         this.protocol = protocol;
+    }
+
+    public String getSubscriberStatusText() {
+        return subscriberStatusText != null ? subscriberStatusText : "Chưa xác minh được thông tin chính chủ";
+    }
+
+    public void setSubscriberStatusText(String subscriberStatusText) {
+        this.subscriberStatusText = subscriberStatusText;
+    }
+
+    public String getPhoneType() {
+        return phoneType != null ? phoneType : "Mobile";
+    }
+
+    public void setPhoneType(String phoneType) {
+        this.phoneType = phoneType;
+    }
+
+    public boolean isValid() {
+        return Boolean.TRUE.equals(valid);
+    }
+
+    public void setValid(Boolean valid) {
+        this.valid = valid;
     }
 }

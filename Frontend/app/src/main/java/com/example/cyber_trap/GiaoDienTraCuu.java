@@ -197,24 +197,25 @@ public class GiaoDienTraCuu extends AppCompatActivity {
                 public void onSuccess(ScanResponse data) {
                     btnLookup.setEnabled(true);
                     btnLookup.setText("Tra cứu");
-                    boolean isDanger = data.isScam() 
-                            || Boolean.TRUE.equals(data.getBlacklistMatch()) 
-                            || "CRITICAL".equalsIgnoreCase(data.getRiskLevel()) 
-                            || "HIGH".equalsIgnoreCase(data.getRiskLevel())
-                            || data.getRiskScore() >= 40;
+                    String riskLevel = data.getRiskLevel() != null ? data.getRiskLevel().toUpperCase() : "LOW RISK";
+                    String subStatus = data.getSubscriberStatusText() != null ? data.getSubscriberStatusText() : "Chưa xác minh được thông tin chính chủ";
 
-                    if (isDanger) {
-                        String typeStr = data.getCategory() != null ? data.getCategory() : "Số điện thoại lừa đảo";
-                        String reportCount = data.getTotalReports() > 0 ? data.getTotalReports() + " lần" : "247 lần";
-                        String desc = (data.getMessage() != null && !data.getMessage().trim().isEmpty()) 
-                                ? data.getMessage() 
-                                : "Số điện thoại đã được xác minh lừa đảo trong danh sách đen!";
+                    if ("HIGH RISK".equals(riskLevel) || "CRITICAL".equals(riskLevel) || data.isScam() || Boolean.TRUE.equals(data.getBlacklistMatch()) || data.getRiskScore() >= 70) {
+                        String typeStr = data.getCategory() != null ? data.getCategory() : "Số điện thoại lừa đảo (HIGH RISK)";
+                        String reportCount = data.getTotalReports() > 0 ? data.getTotalReports() + " lần báo cáo" : "Xác minh Blacklist";
+                        String desc = (data.getMessage() != null && !data.getMessage().trim().isEmpty() ? data.getMessage() : "Bằng chứng lừa đảo đã xác minh!") + "\n• Thuê bao: " + subStatus;
                         showPhoneDangerResult(input, typeStr, reportCount, desc);
+                    } else if ("SUSPICIOUS".equals(riskLevel) || "HIGH".equalsIgnoreCase(riskLevel) || "MEDIUM".equalsIgnoreCase(riskLevel) || data.getRiskScore() >= 20) {
+                        String typeStr = data.getCategory() != null ? data.getCategory() : "Số điện thoại đáng nghi (SUSPICIOUS)";
+                        String reportCount = data.getTotalReports() > 0 ? data.getTotalReports() + " lần báo cáo" : "1 báo cáo nghi vấn";
+                        String desc = (data.getMessage() != null && !data.getMessage().trim().isEmpty() ? data.getMessage() : "Có dấu hiệu bất thường, cần thận trọng xác minh.") + "\n• Thuê bao: " + subStatus;
+                        showPhoneDangerResult(input, typeStr, reportCount, desc);
+                    } else if ("UNKNOWN".equals(riskLevel) || !data.isValid()) {
+                        String desc = (data.getMessage() != null && !data.getMessage().trim().isEmpty() ? data.getMessage() : "Chưa đủ dữ liệu để đánh giá.") + "\n• Thuê bao: " + subStatus;
+                        showPhoneSafeResult(input, "CHƯA ĐỦ DỮ LIỆU (UNKNOWN)", desc);
                     } else {
-                        String desc = (data.getMessage() != null && !data.getMessage().trim().isEmpty()) 
-                                ? data.getMessage() 
-                                : "Không tìm thấy thông tin lừa đảo. Vẫn nên cẩn thận khi giao dịch.";
-                        showPhoneSafeResult(input, "Không có báo cáo", desc);
+                        String desc = "Chưa phát hiện dấu hiệu rủi ro đáng kể từ danh sách cảnh báo.\n• Thuê bao: " + subStatus;
+                        showPhoneSafeResult(input, "LOW RISK (An toàn)", desc);
                     }
                 }
 
