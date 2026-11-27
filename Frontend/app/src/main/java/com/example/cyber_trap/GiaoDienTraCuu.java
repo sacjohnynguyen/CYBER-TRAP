@@ -366,14 +366,19 @@ public class GiaoDienTraCuu extends AppCompatActivity {
                 public void onSuccess(ScanResponse data) {
                     btnCheckSafety.setEnabled(true);
                     btnCheckSafety.setText("🛡  Kiểm tra độ an toàn");
-                    boolean isDanger = data.isScam() 
-                            || Boolean.TRUE.equals(data.getBlacklistMatch()) 
-                            || "CRITICAL".equalsIgnoreCase(data.getRiskLevel()) 
-                            || "HIGH".equalsIgnoreCase(data.getRiskLevel())
-                            || data.getRiskScore() >= 40;
 
-                    if (isDanger) {
+                    String riskLevel = data.getRiskLevel() != null ? data.getRiskLevel().toUpperCase() : "LOW RISK";
+                    String threat = data.getThreatType() != null ? data.getThreatType() : "UNKNOWN";
+                    List<String> sources = data.getDetectionSources();
+                    String sourcesStr = (sources != null && !sources.isEmpty()) ? String.join(", ", sources) : "Cơ chế phân tích nội bộ";
+
+                    if ("DANGEROUS".equals(riskLevel) || "HIGH RISK".equals(riskLevel) || "CRITICAL".equals(riskLevel) || data.isScam() || Boolean.TRUE.equals(data.getBlacklistMatch())) {
                         showWebDangerResult(domain);
+                    } else if ("SUSPICIOUS".equals(riskLevel) || "HIGH".equalsIgnoreCase(riskLevel) || "MEDIUM".equalsIgnoreCase(riskLevel) || "GAMBLING".equals(threat) || "ADULT".equals(threat)) {
+                        showWebDangerResult(domain);
+                    } else if ("UNKNOWN".equals(riskLevel) || !data.isValid()) {
+                        showWebDefaultState();
+                        Toast.makeText(GiaoDienTraCuu.this, "Chưa đủ dữ liệu để đánh giá website.", Toast.LENGTH_SHORT).show();
                     } else {
                         showWebSafeResult(domain);
                     }
