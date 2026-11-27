@@ -228,6 +228,21 @@ public class GiaoDienTraCuu extends AppCompatActivity {
             });
         });
 
+        MaterialButton btnAddReport = findViewById(R.id.btnAddReport);
+        if (btnAddReport != null) {
+            btnAddReport.setOnClickListener(v -> {
+                String target = tvDangerPhone.getText().toString().trim();
+                String type = tvDangerType.getText().toString().trim();
+                String desc = tvDangerDescription.getText().toString().trim();
+
+                Intent intent = new Intent(GiaoDienTraCuu.this, BaoCaoActivity.class);
+                intent.putExtra("TARGET_VALUE", target);
+                intent.putExtra("FRAUD_TYPE", type);
+                intent.putExtra("SCAN_DESC", desc);
+                startActivity(intent);
+            });
+        }
+
         tvEmailSearchIcon = findViewById(R.id.tvEmailSearchIcon);
         etEmailInput = findViewById(R.id.etEmailInput);
         btnLookupEmail = findViewById(R.id.btnLookupEmail);
@@ -318,6 +333,21 @@ public class GiaoDienTraCuu extends AppCompatActivity {
             });
         });
 
+        MaterialButton btnAddEmailReport = findViewById(R.id.btnAddEmailReport);
+        if (btnAddEmailReport != null) {
+            btnAddEmailReport.setOnClickListener(v -> {
+                String target = tvDangerEmail.getText().toString().trim();
+                String type = tvDangerEmailType.getText().toString().trim();
+                String desc = tvDangerEmailDescription.getText().toString().trim();
+
+                Intent intent = new Intent(GiaoDienTraCuu.this, BaoCaoActivity.class);
+                intent.putExtra("TARGET_VALUE", target);
+                intent.putExtra("FRAUD_TYPE", type);
+                intent.putExtra("SCAN_DESC", desc);
+                startActivity(intent);
+            });
+        }
+
         etUrl = findViewById(R.id.etUrl);
         btnClearUrl = findViewById(R.id.btnClearUrl);
         btnCheckSafety = findViewById(R.id.btnCheckSafety);
@@ -392,6 +422,19 @@ public class GiaoDienTraCuu extends AppCompatActivity {
                 }
             });
         });
+
+        MaterialButton btnAddWebReport = findViewById(R.id.btnAddWebReport);
+        if (btnAddWebReport != null) {
+            btnAddWebReport.setOnClickListener(v -> {
+                String domain = tvDangerDomain.getText().toString().trim();
+
+                Intent intent = new Intent(GiaoDienTraCuu.this, BaoCaoActivity.class);
+                intent.putExtra("TARGET_VALUE", domain);
+                intent.putExtra("FRAUD_TYPE", "Website lừa đảo");
+                intent.putExtra("SCAN_DESC", "Website có dấu hiệu giả mạo / Phishing: " + domain);
+                startActivity(intent);
+            });
+        }
 
         etTextContent = findViewById(R.id.etTextContent);
         tvCharCount = findViewById(R.id.tvCharCount);

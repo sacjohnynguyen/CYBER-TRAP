@@ -1342,6 +1342,21 @@
                                 android:text="⚠   Tên miền nằm trong danh sách cảnh báo của cộng đồng"
                                 android:textColor="#475467"
                                 android:textSize="14sp" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnAddWebReport"
+                                android:layout_width="match_parent"
+                                android:layout_height="48dp"
+                                android:layout_marginTop="16dp"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:text="Thêm báo cáo"
+                                android:textAllCaps="false"
+                                android:textColor="#FFFFFF"
+                                android:textSize="15sp"
+                                android:textStyle="bold"
+                                app:backgroundTint="#D92D20"
+                                app:cornerRadius="10dp" />
                         </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>

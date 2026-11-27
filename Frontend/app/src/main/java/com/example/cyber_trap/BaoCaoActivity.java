@@ -94,6 +94,32 @@ public class BaoCaoActivity extends AppCompatActivity {
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, fraudTypes);
         spnHinhThuc.setAdapter(adapter);
 
+        // Tự động nhận dữ liệu điền sẵn nếu chuyển từ nút "Thêm báo cáo" bên Tra cứu
+        Intent intentData = getIntent();
+        if (intentData != null) {
+            String passedTarget = intentData.getStringExtra("TARGET_VALUE");
+            String passedType = intentData.getStringExtra("FRAUD_TYPE");
+            String passedDesc = intentData.getStringExtra("SCAN_DESC");
+
+            if (passedTarget != null && !passedTarget.trim().isEmpty()) {
+                etDoiTuong.setText(passedTarget);
+            }
+            if (passedDesc != null && !passedDesc.trim().isEmpty()) {
+                etMoTa.setText(passedDesc);
+            }
+            if (passedType != null && !passedType.trim().isEmpty()) {
+                for (int i = 0; i < fraudTypes.length; i++) {
+                    if (fraudTypes[i].equalsIgnoreCase(passedType) || passedType.toLowerCase().contains(fraudTypes[i].toLowerCase())) {
+                        spnHinhThuc.setSelection(i);
+                        break;
+                    }
+                }
+            }
+            if (passedTarget != null && !passedTarget.trim().isEmpty()) {
+                Toast.makeText(this, "Đã tự động điền đối tượng báo cáo lừa đảo!", Toast.LENGTH_SHORT).show();
+            }
+        }
+
         etMoTa.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
