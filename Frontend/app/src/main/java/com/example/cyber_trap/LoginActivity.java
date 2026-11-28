@@ -97,11 +97,28 @@ public class LoginActivity extends AppCompatActivity {
                             stats.edit().putInt("STAT_USERS", 1).apply();
                         }
 
+                        // Lưu Role & Auth Token vào UserUtils
+                        String role = (loginResponse.getUser() != null && loginResponse.getUser().getRole() != null)
+                                ? loginResponse.getUser().getRole()
+                                : "USER";
+                        boolean mustChangePass = loginResponse.getUser() != null && loginResponse.getUser().isMustChangePassword();
+
+                        UserUtils.saveUserRole(LoginActivity.this, role);
+                        UserUtils.saveMustChangePassword(LoginActivity.this, mustChangePass);
+                        if (loginResponse.getAccessToken() != null) {
+                            UserUtils.saveAuthToken(LoginActivity.this, loginResponse.getAccessToken());
+                        }
+
                         String msg = loginResponse.getMessage() != null ? loginResponse.getMessage() : "Đăng nhập thành công!";
                         Toast.makeText(LoginActivity.this, msg, Toast.LENGTH_SHORT).show();
 
-                        // Chuyển sang Trang chủ
-                        Intent intent = new Intent(LoginActivity.this, TrangChuActivity.class);
+                        // Phân luồng giao diện giữa ADMIN / MODERATOR và USER
+                        Intent intent;
+                        if ("ADMIN".equalsIgnoreCase(role) || "MODERATOR".equalsIgnoreCase(role)) {
+                            intent = new Intent(LoginActivity.this, AdminDashboardActivity.class);
+                        } else {
+                            intent = new Intent(LoginActivity.this, TrangChuActivity.class);
+                        }
                         startActivity(intent);
                         finish();
                     } else {

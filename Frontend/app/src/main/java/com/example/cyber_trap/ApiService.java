@@ -32,4 +32,48 @@ public interface ApiService {
             @Header("Authorization") String authHeader,
             @Path("id") int userId
     );
+
+    // =========================================================================
+    // ADMIN BACKEND APIS
+    // =========================================================================
+    @GET("api/v1/admin/dashboard")
+    Call<java.util.Map<String, Object>> getAdminDashboard(@Header("Authorization") String token);
+
+    @GET("api/v1/admin/reports")
+    Call<java.util.Map<String, Object>> getAdminReports(@Header("Authorization") String token);
+
+    @retrofit2.http.PUT("api/v1/admin/reports/{id}/status")
+    Call<java.util.Map<String, Object>> updateReportStatus(
+            @Header("Authorization") String token,
+            @Path("id") int reportId,
+            @Body java.util.Map<String, Object> body
+    );
+
+    @GET("api/v1/admin/blacklist")
+    Call<java.util.Map<String, Object>> getAdminBlacklist(@Header("Authorization") String token);
+
+    @POST("api/v1/admin/blacklist")
+    Call<java.util.Map<String, Object>> addBlacklistEntry(
+            @Header("Authorization") String token,
+            @Body java.util.Map<String, Object> body
+    );
+
+    @retrofit2.http.DELETE("api/v1/admin/blacklist/{id}")
+    Call<java.util.Map<String, Object>> deleteBlacklistEntry(
+            @Header("Authorization") String token,
+            @Path("id") int id
+    );
+
+    @GET("api/v1/admin/users")
+    Call<java.util.Map<String, Object>> getAdminUsers(@Header("Authorization") String token);
+
+    @retrofit2.http.PUT("api/v1/admin/users/{id}/role")
+    Call<java.util.Map<String, Object>> updateUserRole(
+            @Header("Authorization") String token,
+            @Path("id") int userId,
+            @Body java.util.Map<String, Object> body
+    );
+
+    @POST("api/v1/auth/change-password")
+    Call<java.util.Map<String, Object>> changePassword(@Body java.util.Map<String, Object> body);
 }

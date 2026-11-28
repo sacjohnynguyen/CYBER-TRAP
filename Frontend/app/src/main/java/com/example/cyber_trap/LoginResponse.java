@@ -30,6 +30,8 @@ public class LoginResponse {
         private int id;
         private String username;
         private String email;
+        private String role;
+        private boolean mustChangePassword;
 
         public UserData() {
         }
@@ -44,6 +46,14 @@ public class LoginResponse {
 
         public String getEmail() {
             return email;
+        }
+
+        public String getRole() {
+            return role != null ? role : "USER";
+        }
+
+        public boolean isMustChangePassword() {
+            return mustChangePassword;
         }
     }
 }
