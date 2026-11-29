@@ -198,8 +198,8 @@ public class NewsFeedActivity extends AppCompatActivity {
                 if (response.isSuccessful() && response.body() != null && response.body().get("data") != null) {
                     try {
                         List<java.util.Map<String, Object>> list = (List<java.util.Map<String, Object>>) response.body().get("data");
+                        allPosts.clear();
                         if (list != null && !list.isEmpty()) {
-                            allPosts.clear();
                             String currentLogged = UserUtils.getLoggedUsername(NewsFeedActivity.this);
 
                             for (java.util.Map<String, Object> map : list) {
@@ -232,9 +232,9 @@ public class NewsFeedActivity extends AppCompatActivity {
 
                                 allPosts.add(post);
                             }
-                            ForumCacheManager.savePosts(NewsFeedActivity.this, allPosts);
-                            filterPosts();
                         }
+                        ForumCacheManager.savePosts(NewsFeedActivity.this, allPosts);
+                        filterPosts();
                     } catch (Exception e) {
                         e.printStackTrace();
                     }
