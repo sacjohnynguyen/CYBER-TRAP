@@ -19,6 +19,10 @@ public interface ApiService {
     @POST("api/v1/scan")
     Call<ScanResponseWrapper> scanScam(@Body ScanRequest scanRequest);
 
+    // Lấy số liệu thống kê dùng chung thực tế từ CSDL MySQL Backend
+    @GET("api/v1/scan/stats")
+    Call<java.util.Map<String, Object>> getSystemStats();
+
     // Gửi báo cáo lừa đảo
     @POST("api/v1/reports")
     Call<ReportPostResponse> createReport(
