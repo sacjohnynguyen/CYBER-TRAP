@@ -78,13 +78,40 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
         updateSaveUI(holder, post);
 
         holder.btnLike.setOnClickListener(v -> {
+            int postId = 0;
+            try { postId = Integer.parseInt(post.id); } catch (Exception ignored) {}
+
+            String currentUser = UserUtils.getLoggedUsername(context);
+            String token = "Bearer " + UserUtils.getAuthToken(context);
+
             post.isLiked = !post.isLiked;
             post.likeCount += post.isLiked ? 1 : -1;
+            if (post.likeCount < 0) post.likeCount = 0;
             updateLikeUI(holder, post);
-            ForumCacheManager.savePosts(context, NewsFeedActivity.allPosts);
+
+            if (postId > 0) {
+                java.util.Map<String, Object> body = new java.util.HashMap<>();
+                body.put("authorName", currentUser);
+
+                RetrofitClient.getApiService().togglePostLike(token, postId).enqueue(new retrofit2.Callback<java.util.Map<String, Object>>() {
+                    @Override
+                    public void onResponse(retrofit2.Call<java.util.Map<String, Object>> call, retrofit2.Response<java.util.Map<String, Object>> response) {
+                        if (response.isSuccessful() && response.body() != null) {
+                            Boolean isLikedResp = (Boolean) response.body().get("isLiked");
+                            double lCount = response.body().get("likeCount") != null ? ((Number) response.body().get("likeCount")).doubleValue() : post.likeCount;
+                            if (isLikedResp != null) post.isLiked = isLikedResp;
+                            post.likeCount = (int) lCount;
+                            updateLikeUI(holder, post);
+                            ForumCacheManager.savePosts(context, NewsFeedActivity.allPosts);
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(retrofit2.Call<java.util.Map<String, Object>> call, Throwable t) {}
+                });
+            }
 
             if (post.isLiked) {
-                String currentUser = UserUtils.getLoggedUsername(context);
                 String currentInitials = UserUtils.getInitials(currentUser);
                 NotificationItem notif = new NotificationItem(
                         java.util.UUID.randomUUID().toString(),

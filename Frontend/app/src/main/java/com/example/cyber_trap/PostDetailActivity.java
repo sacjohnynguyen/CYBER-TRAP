@@ -109,39 +109,36 @@ public class PostDetailActivity extends AppCompatActivity {
                 return;
             }
 
-            String loggedUser = UserUtils.getLoggedUsername(this);
-            String loggedInitials = UserUtils.getInitials(loggedUser);
+            int pId = 0;
+            try { pId = Integer.parseInt(currentPost.id); } catch (Exception ignored) {}
 
+            String loggedUser = UserUtils.getLoggedUsername(this);
+            String token = "Bearer " + UserUtils.getAuthToken(this);
+
+            java.util.Map<String, Object> body = new java.util.HashMap<>();
+            body.put("content", text);
+            body.put("authorName", loggedUser);
             if (replyingTarget != null) {
-                String parentId = replyingTarget.isReply ? replyingTarget.parentId : replyingTarget.id;
-                Comment reply = new Comment(
-                        UUID.randomUUID().toString(),
-                        parentId,
-                        loggedUser,
-                        loggedInitials,
-                        "Vừa xong",
-                        "@" + replyingTarget.authorName + " " + text,
-                        true
-                );
-                int insertIndex = findInsertIndexForReply(parentId);
-                currentPost.comments.add(insertIndex, reply);
-                clearReplyTarget();
-            } else {
-                Comment newComment = new Comment(
-                        UUID.randomUUID().toString(),
-                        null,
-                        loggedUser,
-                        loggedInitials,
-                        "Vừa xong",
-                        text,
-                        false
-                );
-                currentPost.comments.add(newComment);
+                body.put("parentCommentId", replyingTarget.id);
             }
 
-            currentPost.commentCount = currentPost.comments.size();
+            RetrofitClient.getApiService().createPostComment(token, pId, body).enqueue(new retrofit2.Callback<java.util.Map<String, Object>>() {
+                @Override
+                public void onResponse(retrofit2.Call<java.util.Map<String, Object>> call, retrofit2.Response<java.util.Map<String, Object>> response) {
+                    if (response.isSuccessful()) {
+                        Toast.makeText(PostDetailActivity.this, "Đã gửi bình luận thành công!", Toast.LENGTH_SHORT).show();
+                        fetchCommentsFromBackend();
+                    }
+                }
+
+                @Override
+                public void onFailure(retrofit2.Call<java.util.Map<String, Object>> call, Throwable t) {
+                    Toast.makeText(PostDetailActivity.this, "Lỗi gửi bình luận!", Toast.LENGTH_SHORT).show();
+                }
+            });
 
             // Thêm thông báo tương tác mới cho tác giả bài viết
+            String loggedInitials = UserUtils.getInitials(loggedUser);
             NotificationItem notif = new NotificationItem(
                     UUID.randomUUID().toString(),
                     loggedUser,
@@ -156,11 +153,57 @@ public class PostDetailActivity extends AppCompatActivity {
             NotificationManager.addNotificationForUser(this, targetAuthor, notif);
 
             etCommentInput.setText("");
-            commentAdapter.notifyDataSetChanged();
-            updateCommentHeader();
+            clearReplyTarget();
         });
 
         updateCommentHeader();
+        fetchCommentsFromBackend();
+    }
+
+    private void fetchCommentsFromBackend() {
+        int pId = 0;
+        try { pId = Integer.parseInt(currentPost.id); } catch (Exception ignored) {}
+        if (pId <= 0) return;
+
+        RetrofitClient.getApiService().getPostComments(pId).enqueue(new retrofit2.Callback<java.util.Map<String, Object>>() {
+            @Override
+            public void onResponse(retrofit2.Call<java.util.Map<String, Object>> call, retrofit2.Response<java.util.Map<String, Object>> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().get("data") != null) {
+                    try {
+                        java.util.List<java.util.Map<String, Object>> list = (java.util.List<java.util.Map<String, Object>>) response.body().get("data");
+                        if (list != null) {
+                            currentPost.comments.clear();
+                            for (java.util.Map<String, Object> map : list) {
+                                double cId = map.get("commentId") != null ? ((Number) map.get("commentId")).doubleValue() : 0;
+                                String cIdStr = String.valueOf((int) cId);
+                                String authorName = map.get("authorName") != null ? String.valueOf(map.get("authorName")) : "Thành viên";
+                                String content = map.get("content") != null ? String.valueOf(map.get("content")) : "";
+                                String parentCommentId = map.get("parentCommentId") != null ? String.valueOf(map.get("parentCommentId")) : null;
+
+                                Comment comment = new Comment(
+                                        cIdStr,
+                                        parentCommentId,
+                                        authorName,
+                                        UserUtils.getInitials(authorName),
+                                        "Vừa xong",
+                                        content,
+                                        parentCommentId != null
+                                );
+                                currentPost.comments.add(comment);
+                            }
+                            currentPost.commentCount = currentPost.comments.size();
+                            if (commentAdapter != null) commentAdapter.notifyDataSetChanged();
+                            updateCommentHeader();
+                        }
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                }
+            }
+
+            @Override
+            public void onFailure(retrofit2.Call<java.util.Map<String, Object>> call, Throwable t) {}
+        });
     }
 
     private int findInsertIndexForReply(String parentId) {

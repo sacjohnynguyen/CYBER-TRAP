@@ -61,6 +61,16 @@ public interface ApiService {
             @Path("id") int postId
     );
 
+    @GET("api/v1/posts/{id}/comments")
+    Call<java.util.Map<String, Object>> getPostComments(@Path("id") int postId);
+
+    @POST("api/v1/posts/{id}/comments")
+    Call<java.util.Map<String, Object>> createPostComment(
+            @Header("Authorization") String token,
+            @Path("id") int postId,
+            @Body java.util.Map<String, Object> body
+    );
+
     // =========================================================================
     // ADMIN BACKEND APIS
     // =========================================================================
