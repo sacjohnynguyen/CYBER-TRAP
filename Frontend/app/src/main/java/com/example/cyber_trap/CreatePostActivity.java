@@ -25,7 +25,12 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class CreatePostActivity extends AppCompatActivity {
 
@@ -229,7 +234,33 @@ public class CreatePostActivity extends AppCompatActivity {
                 newPost.privacy = selectedPrivacy;
                 NewsFeedActivity.allPosts.add(0, newPost);
                 ForumCacheManager.savePosts(this, NewsFeedActivity.allPosts);
-                Toast.makeText(this, "Đăng cảnh báo thành công!", Toast.LENGTH_SHORT).show();
+
+                // Gửi bài viết lên CSDL MySQL tập trung qua API Backend ngrok
+                java.util.Map<String, Object> body = new java.util.HashMap<>();
+                body.put("title", title);
+                body.put("content", content);
+                body.put("hashtag", finalHashtag);
+                body.put("privacy", selectedPrivacy);
+                body.put("authorName", authorName);
+
+                List<String> imgStrings = new ArrayList<>();
+                for (Uri uri : selectedImageUris) {
+                    if (uri != null) imgStrings.add(uri.toString());
+                }
+                body.put("imageUrls", imgStrings);
+
+                String token = "Bearer " + UserUtils.getAuthToken(this);
+                RetrofitClient.getApiService().createForumPost(token, body).enqueue(new Callback<java.util.Map<String, Object>>() {
+                    @Override
+                    public void onResponse(Call<java.util.Map<String, Object>> call, Response<java.util.Map<String, Object>> response) {
+                        Toast.makeText(CreatePostActivity.this, "Đã đăng bài viết lên Diễn đàn dùng chung thành công!", Toast.LENGTH_SHORT).show();
+                    }
+
+                    @Override
+                    public void onFailure(Call<java.util.Map<String, Object>> call, Throwable t) {
+                        Toast.makeText(CreatePostActivity.this, "Đăng cảnh báo thành công!", Toast.LENGTH_SHORT).show();
+                    }
+                });
             }
             finish();
         });
