@@ -247,29 +247,38 @@ public class AdminDashboardActivity extends AppCompatActivity {
             tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
             layout.addView(tvTitle);
 
+            String sender = r.get("username") != null ? String.valueOf(r.get("username")) : "Người dùng";
+            String createdAt = r.get("created_at") != null ? String.valueOf(r.get("created_at")) : "";
+
             TextView tvDesc = new TextView(this);
-            tvDesc.setText("Mô tả: " + desc + "\nTrạng thái: " + status);
+            tvDesc.setText("Người gửi: " + sender + " | Ngày gửi: " + createdAt + "\nMô tả: " + desc + "\nTrạng thái: " + status);
             tvDesc.setTextSize(13);
             tvDesc.setTextColor(Color.parseColor("#475467"));
             tvDesc.setPadding(0, 8, 0, 16);
             layout.addView(tvDesc);
 
-            if ("PENDING".equalsIgnoreCase(status)) {
+            if ("PENDING".equalsIgnoreCase(status) || "NEED_MORE_INFO".equalsIgnoreCase(status)) {
                 LinearLayout btnLayout = new LinearLayout(this);
                 btnLayout.setOrientation(LinearLayout.HORIZONTAL);
 
                 MaterialButton btnApprove = new MaterialButton(this);
-                btnApprove.setText("Phê duyệt");
+                btnApprove.setText("Duyệt");
                 btnApprove.setBackgroundColor(Color.parseColor("#027A48"));
-                btnApprove.setOnClickListener(v -> updateReportStatus(reportId, "APPROVED"));
+                btnApprove.setOnClickListener(v -> updateReportStatus(reportId, "APPROVED", null));
 
                 MaterialButton btnReject = new MaterialButton(this);
                 btnReject.setText("Từ chối");
                 btnReject.setBackgroundColor(Color.parseColor("#D32F2F"));
-                btnReject.setOnClickListener(v -> updateReportStatus(reportId, "REJECTED"));
+                btnReject.setOnClickListener(v -> promptRejectionReason(reportId, "REJECTED"));
+
+                MaterialButton btnNeedInfo = new MaterialButton(this);
+                btnNeedInfo.setText("Yêu cầu BS");
+                btnNeedInfo.setBackgroundColor(Color.parseColor("#D97706"));
+                btnNeedInfo.setOnClickListener(v -> promptRejectionReason(reportId, "NEED_MORE_INFO"));
 
                 btnLayout.addView(btnApprove);
                 btnLayout.addView(btnReject);
+                btnLayout.addView(btnNeedInfo);
                 layout.addView(btnLayout);
             }
 
@@ -278,15 +287,38 @@ public class AdminDashboardActivity extends AppCompatActivity {
         }
     }
 
-    private void updateReportStatus(int reportId, String status) {
+    private void promptRejectionReason(int reportId, String status) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle(status.equals("REJECTED") ? "❌ Lý do từ chối báo cáo" : "⚠️ Yêu cầu bổ sung thông tin");
+
+        final EditText etReason = new EditText(this);
+        etReason.setHint("Nhập lý do cụ thể...");
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(40, 20, 40, 20);
+        layout.addView(etReason);
+        builder.setView(layout);
+
+        builder.setPositiveButton("Xác nhận", (dialog, which) -> {
+            String reason = etReason.getText().toString().trim();
+            updateReportStatus(reportId, status, reason);
+        });
+        builder.setNegativeButton("Hủy", (dialog, which) -> dialog.dismiss());
+        builder.show();
+    }
+
+    private void updateReportStatus(int reportId, String status, String rejectionReason) {
         Map<String, Object> body = new HashMap<>();
         body.put("status", status);
+        if (rejectionReason != null) {
+            body.put("rejectionReason", rejectionReason);
+        }
 
         RetrofitClient.getApiService().updateReportStatus(adminToken, reportId, body).enqueue(new Callback<Map<String, Object>>() {
             @Override
             public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
                 if (response.isSuccessful()) {
-                    Toast.makeText(AdminDashboardActivity.this, "Đã " + status + " báo cáo #" + reportId, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(AdminDashboardActivity.this, "Đã cập nhật " + status + " cho báo cáo #" + reportId, Toast.LENGTH_SHORT).show();
                     loadAdminReports();
                     loadDashboardStats();
                 } else {
