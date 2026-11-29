@@ -104,22 +104,30 @@ public class TrangChuActivity extends AppCompatActivity {
     }
 
     private void loadDynamicStats() {
-        android.content.SharedPreferences stats = getSharedPreferences("CyberTrapStats", MODE_PRIVATE);
-        int reportsToday = stats.getInt("STAT_REPORTS", 0);
-        int blockedNumbers = stats.getInt("STAT_BLOCKED", 0);
-        int totalUsers = stats.getInt("STAT_USERS", 1);
-        if (totalUsers < 1) {
-            totalUsers = 1;
-            stats.edit().putInt("STAT_USERS", 1).apply();
-        }
-
         android.widget.TextView tvStat1Val = findViewById(R.id.tvStat1Val);
         android.widget.TextView tvStat2Val = findViewById(R.id.tvStat2Val);
         android.widget.TextView tvStat3Val = findViewById(R.id.tvStat3Val);
 
-        if (tvStat1Val != null) tvStat1Val.setText(String.valueOf(reportsToday));
-        if (tvStat2Val != null) tvStat2Val.setText(String.valueOf(blockedNumbers));
-        if (tvStat3Val != null) tvStat3Val.setText(String.valueOf(totalUsers));
+        RetrofitClient.getApiService().getSystemStats().enqueue(new retrofit2.Callback<java.util.Map<String, Object>>() {
+            @Override
+            public void onResponse(retrofit2.Call<java.util.Map<String, Object>> call, retrofit2.Response<java.util.Map<String, Object>> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().get("data") != null) {
+                    try {
+                        java.util.Map<String, Object> data = (java.util.Map<String, Object>) response.body().get("data");
+                        double reportsToday = ((Number) data.get("todayReports")).doubleValue();
+                        double blockedNumbers = ((Number) data.get("blockedNumbers")).doubleValue();
+                        double totalUsers = ((Number) data.get("totalUsers")).doubleValue();
+
+                        if (tvStat1Val != null) tvStat1Val.setText(String.valueOf((int) reportsToday));
+                        if (tvStat2Val != null) tvStat2Val.setText(String.valueOf((int) blockedNumbers));
+                        if (tvStat3Val != null) tvStat3Val.setText(String.valueOf((int) totalUsers));
+                    } catch (Exception ignored) {}
+                }
+            }
+
+            @Override
+            public void onFailure(retrofit2.Call<java.util.Map<String, Object>> call, Throwable t) {}
+        });
     }
 
     private void openMainActivityWithTab(int tabIndex) {

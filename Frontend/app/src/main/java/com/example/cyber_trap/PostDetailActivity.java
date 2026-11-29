@@ -141,7 +141,7 @@ public class PostDetailActivity extends AppCompatActivity {
 
             currentPost.commentCount = currentPost.comments.size();
 
-            // Thêm thông báo tương tác mới khi có bình luận
+            // Thêm thông báo tương tác mới cho tác giả bài viết
             NotificationItem notif = new NotificationItem(
                     UUID.randomUUID().toString(),
                     loggedUser,
@@ -152,7 +152,8 @@ public class PostDetailActivity extends AppCompatActivity {
                     "Vừa xong",
                     false
             );
-            NotificationManager.addNotification(this, notif);
+            String targetAuthor = (currentPost.authorName != null && !currentPost.authorName.trim().isEmpty()) ? currentPost.authorName : loggedUser;
+            NotificationManager.addNotificationForUser(this, targetAuthor, notif);
 
             etCommentInput.setText("");
             commentAdapter.notifyDataSetChanged();

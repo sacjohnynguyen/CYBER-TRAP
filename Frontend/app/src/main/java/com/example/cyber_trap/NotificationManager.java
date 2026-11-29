@@ -13,13 +13,25 @@ import java.util.UUID;
 
 public class NotificationManager {
     private static final String PREF_NAME = "CyberTrapNotifs";
-    private static final String KEY_NOTIFS = "NOTIF_LIST";
+
+    private static String getPrefKeyForUser(Context context, String username) {
+        if (username == null || username.trim().isEmpty()) {
+            username = UserUtils.getLoggedUsername(context);
+        }
+        return "NOTIF_LIST_" + (username != null ? username.trim().toLowerCase() : "guest");
+    }
 
     public static List<NotificationItem> getNotifications(Context context) {
+        String loggedUser = UserUtils.getLoggedUsername(context);
+        return getNotificationsForUser(context, loggedUser);
+    }
+
+    public static List<NotificationItem> getNotificationsForUser(Context context, String username) {
         if (context == null) return new ArrayList<>();
         try {
             SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
-            String json = prefs.getString(KEY_NOTIFS, null);
+            String key = getPrefKeyForUser(context, username);
+            String json = prefs.getString(key, null);
             if (json == null || json.isEmpty()) {
                 List<NotificationItem> initialList = new ArrayList<>();
                 initialList.add(new NotificationItem(
@@ -27,12 +39,12 @@ public class NotificationManager {
                         "Cyber Trap",
                         "CT",
                         "SYSTEM",
-                        "Chào mừng bạn gia nhập cộng đồng chống lừa đảo!",
+                        "Chào mừng " + (username != null ? username : "") + " gia nhập cộng đồng chống lừa đảo!",
                         -1,
                         "Vừa xong",
                         false
                 ));
-                saveNotifications(context, initialList);
+                saveNotificationsForUser(context, username, initialList);
                 return initialList;
             }
             Gson gson = new Gson();
@@ -46,21 +58,32 @@ public class NotificationManager {
     }
 
     public static void saveNotifications(Context context, List<NotificationItem> list) {
+        String loggedUser = UserUtils.getLoggedUsername(context);
+        saveNotificationsForUser(context, loggedUser, list);
+    }
+
+    public static void saveNotificationsForUser(Context context, String username, List<NotificationItem> list) {
         if (context == null || list == null) return;
         try {
             SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+            String key = getPrefKeyForUser(context, username);
             Gson gson = new Gson();
-            prefs.edit().putString(KEY_NOTIFS, gson.toJson(list)).apply();
+            prefs.edit().putString(key, gson.toJson(list)).apply();
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
     public static void addNotification(Context context, NotificationItem item) {
+        String loggedUser = UserUtils.getLoggedUsername(context);
+        addNotificationForUser(context, loggedUser, item);
+    }
+
+    public static void addNotificationForUser(Context context, String username, NotificationItem item) {
         if (context == null || item == null) return;
-        List<NotificationItem> list = getNotifications(context);
+        List<NotificationItem> list = getNotificationsForUser(context, username);
         list.add(0, item);
-        saveNotifications(context, list);
+        saveNotificationsForUser(context, username, list);
     }
 
     public static int getUnreadCount(Context context) {

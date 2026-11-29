@@ -41,4 +41,39 @@ public class UserUtils {
             }
         }
     }
+
+    public static void saveUserRole(Context context, String role) {
+        SharedPreferences prefs = context.getSharedPreferences("CyberTrapPrefs", Context.MODE_PRIVATE);
+        prefs.edit().putString("USER_ROLE", role != null ? role.toUpperCase() : "USER").apply();
+    }
+
+    public static String getUserRole(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences("CyberTrapPrefs", Context.MODE_PRIVATE);
+        return prefs.getString("USER_ROLE", "USER");
+    }
+
+    public static boolean isAdmin(Context context) {
+        String role = getUserRole(context);
+        return "ADMIN".equalsIgnoreCase(role) || "MODERATOR".equalsIgnoreCase(role);
+    }
+
+    public static void saveAuthToken(Context context, String token) {
+        SharedPreferences prefs = context.getSharedPreferences("CyberTrapPrefs", Context.MODE_PRIVATE);
+        prefs.edit().putString("AUTH_TOKEN", token).apply();
+    }
+
+    public static String getAuthToken(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences("CyberTrapPrefs", Context.MODE_PRIVATE);
+        return prefs.getString("AUTH_TOKEN", "");
+    }
+
+    public static void saveMustChangePassword(Context context, boolean mustChange) {
+        SharedPreferences prefs = context.getSharedPreferences("CyberTrapPrefs", Context.MODE_PRIVATE);
+        prefs.edit().putBoolean("MUST_CHANGE_PASSWORD", mustChange).apply();
+    }
+
+    public static boolean getMustChangePassword(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences("CyberTrapPrefs", Context.MODE_PRIVATE);
+        return prefs.getBoolean("MUST_CHANGE_PASSWORD", false);
+    }
 }

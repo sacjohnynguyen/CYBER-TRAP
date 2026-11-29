@@ -96,7 +96,8 @@ public class PostAdapter extends RecyclerView.Adapter<PostAdapter.PostViewHolder
                         "Vừa xong",
                         false
                 );
-                NotificationManager.addNotification(context, notif);
+                String targetAuthor = (post.authorName != null && !post.authorName.trim().isEmpty()) ? post.authorName : currentUser;
+                NotificationManager.addNotificationForUser(context, targetAuthor, notif);
             }
         });
 

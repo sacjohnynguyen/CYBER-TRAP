@@ -197,24 +197,25 @@ public class GiaoDienTraCuu extends AppCompatActivity {
                 public void onSuccess(ScanResponse data) {
                     btnLookup.setEnabled(true);
                     btnLookup.setText("Tra cứu");
-                    boolean isDanger = data.isScam() 
-                            || Boolean.TRUE.equals(data.getBlacklistMatch()) 
-                            || "CRITICAL".equalsIgnoreCase(data.getRiskLevel()) 
-                            || "HIGH".equalsIgnoreCase(data.getRiskLevel())
-                            || data.getRiskScore() >= 40;
+                    String riskLevel = data.getRiskLevel() != null ? data.getRiskLevel().toUpperCase() : "LOW RISK";
+                    String subStatus = data.getSubscriberStatusText() != null ? data.getSubscriberStatusText() : "Chưa xác minh được thông tin chính chủ";
 
-                    if (isDanger) {
-                        String typeStr = data.getCategory() != null ? data.getCategory() : "Số điện thoại lừa đảo";
-                        String reportCount = data.getTotalReports() > 0 ? data.getTotalReports() + " lần" : "247 lần";
-                        String desc = (data.getMessage() != null && !data.getMessage().trim().isEmpty()) 
-                                ? data.getMessage() 
-                                : "Số điện thoại đã được xác minh lừa đảo trong danh sách đen!";
+                    if ("HIGH RISK".equals(riskLevel) || "CRITICAL".equals(riskLevel) || data.isScam() || Boolean.TRUE.equals(data.getBlacklistMatch()) || data.getRiskScore() >= 70) {
+                        String typeStr = data.getCategory() != null ? data.getCategory() : "Số điện thoại lừa đảo (HIGH RISK)";
+                        String reportCount = data.getTotalReports() > 0 ? data.getTotalReports() + " lần báo cáo" : "Xác minh Blacklist";
+                        String desc = (data.getMessage() != null && !data.getMessage().trim().isEmpty() ? data.getMessage() : "Bằng chứng lừa đảo đã xác minh!") + "\n• Thuê bao: " + subStatus;
                         showPhoneDangerResult(input, typeStr, reportCount, desc);
+                    } else if ("SUSPICIOUS".equals(riskLevel) || "HIGH".equalsIgnoreCase(riskLevel) || "MEDIUM".equalsIgnoreCase(riskLevel) || data.getRiskScore() >= 20) {
+                        String typeStr = data.getCategory() != null ? data.getCategory() : "Số điện thoại đáng nghi (SUSPICIOUS)";
+                        String reportCount = data.getTotalReports() > 0 ? data.getTotalReports() + " lần báo cáo" : "1 báo cáo nghi vấn";
+                        String desc = (data.getMessage() != null && !data.getMessage().trim().isEmpty() ? data.getMessage() : "Có dấu hiệu bất thường, cần thận trọng xác minh.") + "\n• Thuê bao: " + subStatus;
+                        showPhoneDangerResult(input, typeStr, reportCount, desc);
+                    } else if ("UNKNOWN".equals(riskLevel) || !data.isValid()) {
+                        String desc = (data.getMessage() != null && !data.getMessage().trim().isEmpty() ? data.getMessage() : "Chưa đủ dữ liệu để đánh giá.") + "\n• Thuê bao: " + subStatus;
+                        showPhoneSafeResult(input, "CHƯA ĐỦ DỮ LIỆU (UNKNOWN)", desc);
                     } else {
-                        String desc = (data.getMessage() != null && !data.getMessage().trim().isEmpty()) 
-                                ? data.getMessage() 
-                                : "Không tìm thấy thông tin lừa đảo. Vẫn nên cẩn thận khi giao dịch.";
-                        showPhoneSafeResult(input, "Không có báo cáo", desc);
+                        String desc = "Chưa phát hiện dấu hiệu rủi ro đáng kể từ danh sách cảnh báo.\n• Thuê bao: " + subStatus;
+                        showPhoneSafeResult(input, "LOW RISK (An toàn)", desc);
                     }
                 }
 
@@ -226,6 +227,21 @@ public class GiaoDienTraCuu extends AppCompatActivity {
                 }
             });
         });
+
+        MaterialButton btnAddReport = findViewById(R.id.btnAddReport);
+        if (btnAddReport != null) {
+            btnAddReport.setOnClickListener(v -> {
+                String target = tvDangerPhone.getText().toString().trim();
+                String type = tvDangerType.getText().toString().trim();
+                String desc = tvDangerDescription.getText().toString().trim();
+
+                Intent intent = new Intent(GiaoDienTraCuu.this, BaoCaoActivity.class);
+                intent.putExtra("TARGET_VALUE", target);
+                intent.putExtra("FRAUD_TYPE", type);
+                intent.putExtra("SCAN_DESC", desc);
+                startActivity(intent);
+            });
+        }
 
         tvEmailSearchIcon = findViewById(R.id.tvEmailSearchIcon);
         etEmailInput = findViewById(R.id.etEmailInput);
@@ -317,6 +333,21 @@ public class GiaoDienTraCuu extends AppCompatActivity {
             });
         });
 
+        MaterialButton btnAddEmailReport = findViewById(R.id.btnAddEmailReport);
+        if (btnAddEmailReport != null) {
+            btnAddEmailReport.setOnClickListener(v -> {
+                String target = tvDangerEmail.getText().toString().trim();
+                String type = tvDangerEmailType.getText().toString().trim();
+                String desc = tvDangerEmailDescription.getText().toString().trim();
+
+                Intent intent = new Intent(GiaoDienTraCuu.this, BaoCaoActivity.class);
+                intent.putExtra("TARGET_VALUE", target);
+                intent.putExtra("FRAUD_TYPE", type);
+                intent.putExtra("SCAN_DESC", desc);
+                startActivity(intent);
+            });
+        }
+
         etUrl = findViewById(R.id.etUrl);
         btnClearUrl = findViewById(R.id.btnClearUrl);
         btnCheckSafety = findViewById(R.id.btnCheckSafety);
@@ -365,14 +396,19 @@ public class GiaoDienTraCuu extends AppCompatActivity {
                 public void onSuccess(ScanResponse data) {
                     btnCheckSafety.setEnabled(true);
                     btnCheckSafety.setText("🛡  Kiểm tra độ an toàn");
-                    boolean isDanger = data.isScam() 
-                            || Boolean.TRUE.equals(data.getBlacklistMatch()) 
-                            || "CRITICAL".equalsIgnoreCase(data.getRiskLevel()) 
-                            || "HIGH".equalsIgnoreCase(data.getRiskLevel())
-                            || data.getRiskScore() >= 40;
 
-                    if (isDanger) {
+                    String riskLevel = data.getRiskLevel() != null ? data.getRiskLevel().toUpperCase() : "LOW RISK";
+                    String threat = data.getThreatType() != null ? data.getThreatType() : "UNKNOWN";
+                    List<String> sources = data.getDetectionSources();
+                    String sourcesStr = (sources != null && !sources.isEmpty()) ? String.join(", ", sources) : "Cơ chế phân tích nội bộ";
+
+                    if ("DANGEROUS".equals(riskLevel) || "HIGH RISK".equals(riskLevel) || "CRITICAL".equals(riskLevel) || data.isScam() || Boolean.TRUE.equals(data.getBlacklistMatch())) {
                         showWebDangerResult(domain);
+                    } else if ("SUSPICIOUS".equals(riskLevel) || "HIGH".equalsIgnoreCase(riskLevel) || "MEDIUM".equalsIgnoreCase(riskLevel) || "GAMBLING".equals(threat) || "ADULT".equals(threat)) {
+                        showWebDangerResult(domain);
+                    } else if ("UNKNOWN".equals(riskLevel) || !data.isValid()) {
+                        showWebDefaultState();
+                        Toast.makeText(GiaoDienTraCuu.this, "Chưa đủ dữ liệu để đánh giá website.", Toast.LENGTH_SHORT).show();
                     } else {
                         showWebSafeResult(domain);
                     }
@@ -386,6 +422,19 @@ public class GiaoDienTraCuu extends AppCompatActivity {
                 }
             });
         });
+
+        MaterialButton btnAddWebReport = findViewById(R.id.btnAddWebReport);
+        if (btnAddWebReport != null) {
+            btnAddWebReport.setOnClickListener(v -> {
+                String domain = tvDangerDomain.getText().toString().trim();
+
+                Intent intent = new Intent(GiaoDienTraCuu.this, BaoCaoActivity.class);
+                intent.putExtra("TARGET_VALUE", domain);
+                intent.putExtra("FRAUD_TYPE", "Website lừa đảo");
+                intent.putExtra("SCAN_DESC", "Website có dấu hiệu giả mạo / Phishing: " + domain);
+                startActivity(intent);
+            });
+        }
 
         etTextContent = findViewById(R.id.etTextContent);
         tvCharCount = findViewById(R.id.tvCharCount);
