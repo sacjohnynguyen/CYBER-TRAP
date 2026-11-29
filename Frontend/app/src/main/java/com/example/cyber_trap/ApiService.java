@@ -38,6 +38,30 @@ public interface ApiService {
     );
 
     // =========================================================================
+    // FORUM POSTS APIS (DÙNG CHUNG CSDL MYSQL TẬP TRUNG)
+    // =========================================================================
+    @GET("api/v1/posts")
+    Call<java.util.Map<String, Object>> getForumPosts();
+
+    @POST("api/v1/posts")
+    Call<java.util.Map<String, Object>> createForumPost(
+            @Header("Authorization") String token,
+            @Body java.util.Map<String, Object> body
+    );
+
+    @POST("api/v1/posts/{id}/like")
+    Call<java.util.Map<String, Object>> togglePostLike(
+            @Header("Authorization") String token,
+            @Path("id") int postId
+    );
+
+    @retrofit2.http.DELETE("api/v1/posts/{id}")
+    Call<java.util.Map<String, Object>> deleteForumPost(
+            @Header("Authorization") String token,
+            @Path("id") int postId
+    );
+
+    // =========================================================================
     // ADMIN BACKEND APIS
     // =========================================================================
     @GET("api/v1/admin/dashboard")

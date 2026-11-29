@@ -20,6 +20,9 @@ public class TrangChuActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_trangchu);
 
+        // Tự động kiểm tra bản cập nhật mới từ GitHub Releases
+        UpdateManager.checkUpdate(this, false);
+
         View mainView = findViewById(R.id.main);
         if (mainView != null) {
             ViewCompat.setOnApplyWindowInsetsListener(mainView, (v, insets) -> {

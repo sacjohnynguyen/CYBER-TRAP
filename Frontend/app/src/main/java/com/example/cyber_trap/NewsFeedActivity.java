@@ -87,11 +87,8 @@ public class NewsFeedActivity extends AppCompatActivity {
 
         swipeRefreshLayout.setColorSchemeResources(android.R.color.holo_red_dark);
         swipeRefreshLayout.setOnRefreshListener(() -> {
-            new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                filterPosts();
-                swipeRefreshLayout.setRefreshing(false);
-                Toast.makeText(this, "Đã làm mới bảng tin", Toast.LENGTH_SHORT).show();
-            }, 600);
+            fetchPostsFromBackend();
+            Toast.makeText(this, "Đang tải bài viết mới từ máy chủ...", Toast.LENGTH_SHORT).show();
         });
 
         rvPosts.addOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -190,9 +187,65 @@ public class NewsFeedActivity extends AppCompatActivity {
         updateUserAvatars();
         updateNotificationBadge();
         filterPosts();
-        if (!displayedPosts.isEmpty()) {
-            rvPosts.scrollToPosition(0);
-        }
+        fetchPostsFromBackend();
+    }
+
+    private void fetchPostsFromBackend() {
+        RetrofitClient.getApiService().getForumPosts().enqueue(new retrofit2.Callback<java.util.Map<String, Object>>() {
+            @Override
+            public void onResponse(retrofit2.Call<java.util.Map<String, Object>> call, retrofit2.Response<java.util.Map<String, Object>> response) {
+                if (swipeRefreshLayout != null) swipeRefreshLayout.setRefreshing(false);
+                if (response.isSuccessful() && response.body() != null && response.body().get("data") != null) {
+                    try {
+                        List<java.util.Map<String, Object>> list = (List<java.util.Map<String, Object>>) response.body().get("data");
+                        allPosts.clear();
+                        if (list != null && !list.isEmpty()) {
+                            String currentLogged = UserUtils.getLoggedUsername(NewsFeedActivity.this);
+
+                            for (java.util.Map<String, Object> map : list) {
+                                double pId = map.get("postId") != null ? ((Number) map.get("postId")).doubleValue() : 0;
+                                String postIdStr = String.valueOf((int) pId);
+                                String authorName = map.get("authorName") != null ? String.valueOf(map.get("authorName")) : "Thành viên";
+                                String title = map.get("title") != null ? String.valueOf(map.get("title")) : "Bài viết cảnh báo";
+                                String content = map.get("content") != null ? String.valueOf(map.get("content")) : "";
+                                String hashtag = map.get("hashtag") != null ? String.valueOf(map.get("hashtag")) : "#CanhBao";
+                                String privacy = map.get("privacy") != null ? String.valueOf(map.get("privacy")) : "Công khai";
+                                double likes = map.get("likeCount") != null ? ((Number) map.get("likeCount")).doubleValue() : 0;
+                                double comments = map.get("commentCount") != null ? ((Number) map.get("commentCount")).doubleValue() : 0;
+                                List<String> imgs = map.get("imageUrls") != null ? (List<String>) map.get("imageUrls") : new ArrayList<>();
+
+                                boolean isOwner = currentLogged != null && currentLogged.equalsIgnoreCase(authorName);
+
+                                ArrayList<android.net.Uri> uris = new ArrayList<>();
+                                if (imgs != null) {
+                                    for (String s : imgs) {
+                                        if (s != null && !s.trim().isEmpty()) {
+                                            try { uris.add(android.net.Uri.parse(s)); } catch (Exception ignored) {}
+                                        }
+                                    }
+                                }
+
+                                Post post = new Post(postIdStr, authorName, UserUtils.getInitials(authorName), "Vừa xong", hashtag, title, content, uris, isOwner);
+                                post.likeCount = (int) likes;
+                                post.commentCount = (int) comments;
+                                post.privacy = privacy;
+
+                                allPosts.add(post);
+                            }
+                        }
+                        ForumCacheManager.savePosts(NewsFeedActivity.this, allPosts);
+                        filterPosts();
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                }
+            }
+
+            @Override
+            public void onFailure(retrofit2.Call<java.util.Map<String, Object>> call, Throwable t) {
+                if (swipeRefreshLayout != null) swipeRefreshLayout.setRefreshing(false);
+            }
+        });
     }
 
     private void updateNotificationBadge() {
