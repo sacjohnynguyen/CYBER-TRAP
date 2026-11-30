@@ -122,18 +122,26 @@ public class LoginActivity extends AppCompatActivity {
                         startActivity(intent);
                         finish();
                     } else {
-                        // Nhận thông báo lỗi từ Backend (401: Sai tài khoản hoặc mật khẩu)
-                        try {
-                            if (response.errorBody() != null) {
-                                String errorJson = response.errorBody().string();
-                                JSONObject jsonObject = new JSONObject(errorJson);
-                                String message = jsonObject.optString("message", "Sai tài khoản hoặc mật khẩu!");
-                                Toast.makeText(LoginActivity.this, message, Toast.LENGTH_SHORT).show();
-                            } else {
-                                Toast.makeText(LoginActivity.this, "Sai tài khoản hoặc mật khẩu!", Toast.LENGTH_SHORT).show();
+                        int code = response.code();
+                        if (code == 401) {
+                            try {
+                                if (response.errorBody() != null) {
+                                    String errorJson = response.errorBody().string();
+                                    JSONObject jsonObject = new JSONObject(errorJson);
+                                    String message = jsonObject.optString("message", "Tài khoản hoặc mật khẩu không chính xác!");
+                                    Toast.makeText(LoginActivity.this, message, Toast.LENGTH_SHORT).show();
+                                } else {
+                                    Toast.makeText(LoginActivity.this, "Tài khoản hoặc mật khẩu không chính xác!", Toast.LENGTH_SHORT).show();
+                                }
+                            } catch (Exception e) {
+                                Toast.makeText(LoginActivity.this, "Tài khoản hoặc mật khẩu không chính xác!", Toast.LENGTH_SHORT).show();
                             }
-                        } catch (Exception e) {
-                            Toast.makeText(LoginActivity.this, "Sai tài khoản hoặc mật khẩu!", Toast.LENGTH_SHORT).show();
+                        } else if (code == 403) {
+                            Toast.makeText(LoginActivity.this, "Tài khoản của bạn đã bị khóa bởi Quản trị viên!", Toast.LENGTH_LONG).show();
+                        } else if (code == 404) {
+                            Toast.makeText(LoginActivity.this, "Máy chủ Backend tạm ngắt kết nối (HTTP 404). Vui lòng thử lại sau vài giây!", Toast.LENGTH_LONG).show();
+                        } else {
+                            Toast.makeText(LoginActivity.this, "Không thể kết nối máy chủ (Mã HTTP " + code + "). Vui lòng thử lại!", Toast.LENGTH_LONG).show();
                         }
                     }
                 }
@@ -141,7 +149,7 @@ public class LoginActivity extends AppCompatActivity {
                 @Override
                 public void onFailure(Call<LoginResponse> call, Throwable t) {
                     btn1.setEnabled(true);
-                    Toast.makeText(LoginActivity.this, "Lỗi kết nối máy chủ: " + t.getMessage(), Toast.LENGTH_LONG).show();
+                    Toast.makeText(LoginActivity.this, "Không thể kết nối máy chủ Backend, vui lòng kiểm tra đường truyền!", Toast.LENGTH_LONG).show();
                 }
             });
         });
